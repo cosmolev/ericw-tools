@@ -7,6 +7,7 @@
 #include <bsputil/bsputil.hh>
 
 #include <fstream>
+#include <sstream>
 
 #include "testmaps.hh"
 #include "test_qbsp.hh"
@@ -46,6 +47,34 @@ TEST(bsputil, q1DecompilerTest)
         auto *face2_texinfo = Face_Texinfo(&bsp2, face2);
         EXPECT_EQ(face2_texinfo->vecs, face_texinfo->vecs);
     }
+}
+
+TEST(bsputil, decompileEntityWithoutClassname)
+{
+    auto [bsp, bspx, prt] = LoadTestmapQ1("q1_decompiler_test.map");
+
+    // Compiled maps in the wild carry entities with no "classname" key at all, e.g. the
+    // Counter-Strike 1.6 map zp_snowfacility_beta.bsp has five `{ "targetname" "" }` entities.
+    // Looking the classname up must not dereference a missing key: that read past the end of
+    // the key/value list and crashed the Linux build in a string compare.
+    bsp.dentdata += "{\n}\n{\n\"targetname\" \"\"\n}\n";
+
+    auto path = std::filesystem::path(testmaps_dir) / "q1_decompiler_test_no_classname-decompile.map";
+    std::ofstream f(path);
+
+    decomp_options options;
+    DecompileBSP(&bsp, options, f);
+
+    f.close();
+
+    std::ifstream in(path);
+    std::stringstream contents;
+    contents << in.rdbuf();
+    const std::string text = contents.str();
+
+    // both entities are written out unchanged, after everything else in the map
+    EXPECT_NE(text.find("}\n{\n}\n{\n\"targetname\" \"\"\n}\n"), std::string::npos);
+    EXPECT_TRUE(text.ends_with("{\n\"targetname\" \"\"\n}\n"));
 }
 
 TEST(bsputil, extractTextures)

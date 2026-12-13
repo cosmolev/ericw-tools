@@ -1128,7 +1128,7 @@ static void DecompileEntity(
     // brushes were moved to the world, so we have to "reconstruct"
     // the model. We're also assuming that the areaportal brushes are
     // emitted in the same order as the func_areaportal entities.
-    if (dict.find("classname")->second == "func_areaportal") {
+    if (dict.get("classname") == "func_areaportal") {
 
         if (dict.has("style")) {
             size_t brush_offset = std::stoull(dict.find("style")->second);
@@ -1145,7 +1145,7 @@ static void DecompileEntity(
                 }
             }
         }
-    } else if (dict.find("classname")->second == "func_group") {
+    } else if (dict.get("classname") == "func_group") {
         // Some older Q2 maps included func_group in the entity list.
         return;
     }
@@ -1282,7 +1282,7 @@ static void DecompileEntity(
     }
 
     // If we run into a trigger brush, replace all of its faces with trigger texture.
-    if (modelNum > 0 && dict.find("classname")->second.compare(0, 8, "trigger_") == 0) {
+    if (modelNum > 0 && dict.get("classname").compare(0, 8, "trigger_") == 0) {
         for (auto &brushlist : compiledBrushes) {
             for (auto &brush : brushlist) {
                 for (auto &side : brush.sides) {
